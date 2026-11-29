@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -51,12 +52,12 @@ public class MainActivity extends Activity {
     private DownloadManager downloads;
     /** Download id -> whether to open the share sheet when it finishes. */
     private final Map<Long, Boolean> pending = new HashMap<>();
-    private String baseHost;
+    private Uri base;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        baseHost = Uri.parse(BuildConfig.BASE_URL).getHost();
+        base = Uri.parse(BuildConfig.BASE_URL);
         downloads = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
 
         root = new FrameLayout(this);
@@ -91,7 +92,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean isOurSite(Uri uri) {
-        return uri != null && "https".equals(uri.getScheme()) && baseHost != null && baseHost.equals(uri.getHost());
+        return uri != null && base.getScheme() != null && base.getScheme().equals(uri.getScheme())
+                && base.getHost() != null && base.getHost().equals(uri.getHost()) && base.getPort() == uri.getPort();
     }
 
     // ----- page loading -----
@@ -158,6 +160,12 @@ public class MainActivity extends Activity {
                 return false;
             }
             return true;
+        }
+
+        /** WebView's stock poster is a large grey play icon; show nothing until the first frame instead. */
+        @Override
+        public Bitmap getDefaultVideoPoster() {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         }
 
         @Override

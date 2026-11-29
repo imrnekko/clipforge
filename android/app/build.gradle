@@ -13,6 +13,8 @@ android {
         versionCode 1
         versionName '1.0'
         buildConfigField 'String', 'BASE_URL', "\"${project.property('clipforgeUrl')}\""
+        // plain http is only allowed when the address itself is http (local development)
+        manifestPlaceholders = [cleartext: project.property('clipforgeUrl').toString().startsWith('http://') ? 'true' : 'false']
     }
 
     buildFeatures {
