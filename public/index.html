@@ -96,6 +96,25 @@
   .mlist button.on { background: #2a2a3f; color: var(--text); border-color: #6a55d8; }
   .mlist button.add { border-style: dashed; color: var(--text); }
   .total { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
+  @font-face { font-family: "Cap Classic"; src: url(/fonts/DejaVuSans-Bold.ttf); font-display: swap; }
+  @font-face { font-family: "Cap Modern"; src: url(/fonts/Poppins-ExtraBold.ttf); font-display: swap; }
+  @font-face { font-family: "Cap Impact"; src: url(/fonts/Anton-Regular.ttf); font-display: swap; }
+  @font-face { font-family: "Cap Tall"; src: url(/fonts/BebasNeue-Regular.ttf); font-display: swap; }
+  @font-face { font-family: "Cap Comic"; src: url(/fonts/Bangers-Regular.ttf); font-display: swap; }
+  @font-face { font-family: "Cap Serif"; src: url(/fonts/DMSerifDisplay-Regular.ttf); font-display: swap; }
+  #capStyle { margin-top: 12px; }
+  #capStyle .sub { font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+  #capPreview {
+    position: relative; height: 150px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(160deg, #35507a, #6b3f66 55%, #2a2238);
+  }
+  #capText { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; line-height: 1.2; text-align: center; }
+  #capText.outline { text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000; }
+  #capText.box { background: #fff; padding: 2px 8px; border-radius: 2px; }
+  .seg.scroll { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .seg.scroll button { font-weight: 400; font-size: 17px; }
+  .seg .dot { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; vertical-align: middle; }
+  .seg .dot.boxed { border-radius: 5px; background: #fff; border-color: #7c5cff; }
   .more { padding: 0; }
   .more summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer; font-weight: 600; }
   .more summary::-webkit-details-marker { display: none; }
@@ -192,6 +211,35 @@
         <div class="seg" data-opt="captions">
           <button data-v="on" class="on">On<small>Spoken words on screen</small></button>
           <button data-v="off">Off<small>No text</small></button>
+        </div>
+        <div id="capStyle">
+          <div id="capPreview"><span id="capText" class="outline"><b>This</b> is your caption</span></div>
+          <div class="sub">Font</div>
+          <div class="seg scroll" data-opt="capFont">
+            <button data-v="classic" class="on" style="font-family:'Cap Classic'">Classic</button>
+            <button data-v="modern" style="font-family:'Cap Modern'">Modern</button>
+            <button data-v="impact" style="font-family:'Cap Impact'">Impact</button>
+            <button data-v="tall" style="font-family:'Cap Tall'">TALL</button>
+            <button data-v="comic" style="font-family:'Cap Comic'">Comic</button>
+            <button data-v="serif" style="font-family:'Cap Serif'">Serif</button>
+          </div>
+          <div class="sub">Colour <span id="capColorName"></span></div>
+          <div class="seg" data-opt="capColor">
+            <button data-v="yellow" class="on" aria-label="White with yellow highlight"><i class="dot" style="background:#ffe13c"></i></button>
+            <button data-v="green" aria-label="White with green highlight"><i class="dot" style="background:#4dff88"></i></button>
+            <button data-v="pink" aria-label="White with pink highlight"><i class="dot" style="background:#ff5c8a"></i></button>
+            <button data-v="gold" aria-label="Yellow text"><i class="dot" style="background:#ffe13c;border-color:#ffe13c"></i></button>
+            <button data-v="plain" aria-label="White, no highlight"><i class="dot" style="background:#fff"></i></button>
+            <button data-v="box" aria-label="Black on a white box"><i class="dot boxed"></i></button>
+          </div>
+          <div class="sub">Size</div>
+          <div class="seg" data-opt="capSize">
+            <button data-v="s">Small</button><button data-v="m" class="on">Medium</button><button data-v="l">Large</button>
+          </div>
+          <div class="sub">Position</div>
+          <div class="seg" data-opt="capPos">
+            <button data-v="top">Top</button><button data-v="middle">Middle</button><button data-v="bottom" class="on">Bottom</button>
+          </div>
         </div>
       </div>
 
@@ -294,7 +342,8 @@
 const $ = s => document.querySelector(s);
 const state = {
   videoId: null, uploaded: false, xhr: null, poll: null, job: null, fileUrl: null, previewOk: false,
-  opts: { length: 30, aspect: '9:16', style: 'highlights', fit: 'fill', captions: true, title: '', music: 'none', transitions: 'cut' },
+  opts: { length: 30, aspect: '9:16', style: 'highlights', fit: 'fill', captions: true, title: '', music: 'none', transitions: 'cut',
+    capFont: 'classic', capColor: 'yellow', capSize: 'm', capPos: 'bottom' },
   wordEdits: {},   // caption fixes: word index -> new text ('' hides the word)
   ownMusic: false, name: '',
   an: null,        // analysis data from the server
@@ -351,12 +400,38 @@ function syncOpts() {
     o.music === 'none' ? 'No music' : o.music === 'custom' ? 'Your music' : cap(o.music) + ' music',
     o.transitions === 'fade' ? 'Fades' : 'Cuts',
   ].filter(Boolean).join(' · ');
+  drawCapPreview();
   const builtIn = ['upbeat', 'chill', 'cinematic'].includes(state.opts.music);
   $('#listen').hidden = !builtIn;
   stopListen();
 }
 $('#title').addEventListener('input', e => { state.opts.title = e.target.value; persist(); });
 $('#title').addEventListener('change', syncOpts);
+
+// Sample caption in the chosen font, colour, size and position.
+const CAP_CSS = {
+  font: { classic: ['Cap Classic', 19], modern: ['Cap Modern', 19], impact: ['Cap Impact', 23], tall: ['Cap Tall', 26], comic: ['Cap Comic', 23], serif: ['Cap Serif', 22] },
+  color: {
+    yellow: ['#fff', '#ffe13c', 'white, yellow highlight'], green: ['#fff', '#4dff88', 'white, green highlight'], pink: ['#fff', '#ff5c8a', 'white, pink highlight'],
+    gold: ['#ffe13c', '#fff', 'yellow, white highlight'], plain: ['#fff', '#fff', 'white, no highlight'], box: ['#101010', '#7c5cff', 'black on a white box'],
+  },
+  size: { s: 0.8, m: 1, l: 1.25 },
+};
+function drawCapPreview() {
+  const o = state.opts, t = $('#capText');
+  $('#capStyle').hidden = !o.captions;
+  const [family, px] = CAP_CSS.font[o.capFont], [text, hl, name] = CAP_CSS.color[o.capColor];
+  t.className = o.capColor === 'box' ? 'box' : 'outline';
+  t.style.fontFamily = `"${family}"`;
+  t.style.fontSize = Math.round(px * CAP_CSS.size[o.capSize]) + 'px';
+  t.style.color = text;
+  t.querySelector('b').style.color = hl;
+  t.querySelector('b').style.fontWeight = 'inherit';
+  t.style.top = o.capPos === 'top' ? '14px' : o.capPos === 'middle' ? '50%' : '';
+  t.style.bottom = o.capPos === 'bottom' ? '14px' : '';
+  t.style.transform = o.capPos === 'middle' ? 'translate(-50%, -50%)' : 'translateX(-50%)';
+  $('#capColorName').textContent = '· ' + name;
+}
 
 // music: preview the built-in tracks, or upload your own
 function stopListen() { $('#musicPreview').pause(); $('#listen').textContent = '▶ Listen'; }

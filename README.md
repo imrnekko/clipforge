@@ -36,4 +36,8 @@ How it works
   reloaded on start; the browser remembers the current project in localStorage.
   Uploads and clips are deleted after 24 h.
 
+Caption styles: six fonts (in `public/fonts`, each with its licence file: five under the
+SIL Open Font License from Google Fonts, plus DejaVu Sans Bold), six colour schemes,
+three sizes and three positions, with a live preview on the setup screen.
+
 The passcode is a single shared code, not user accounts.

@@ -55,7 +55,7 @@ function run(cmd, args) {
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.m4a': 'audio/mp4',
+  '.png': 'image/png', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.m4a': 'audio/mp4', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8',
   '.mov': 'video/quicktime', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.3gp': 'video/3gpp',
 };
 
@@ -494,6 +494,29 @@ function outputSize(v, aspect) {
   return [2 * Math.trunc((k * v.width) / 2), 2 * Math.trunc((k * v.height) / 2)];
 }
 
+// Caption looks. `name` is the font's family name inside the file in public/fonts;
+// `scale` evens out how big each font looks, `width` is how wide its letters run.
+const CAP_FONTS = {
+  classic: { name: CAPTION_FONT, bold: -1, scale: 1, width: 1 },
+  modern: { name: 'Poppins ExtraBold', bold: 0, scale: 1.35, width: 1.2 },
+  impact: { name: 'Anton', bold: 0, scale: 1.35, width: 0.8 },
+  tall: { name: 'Bebas Neue', bold: 0, scale: 1.3, width: 0.75 },
+  comic: { name: 'Bangers', bold: 0, scale: 1.45, width: 0.9 },
+  serif: { name: 'DM Serif Display', bold: 0, scale: 1.3, width: 1 },
+};
+// ASS colours are BGR. `box` draws the text on a solid plate instead of an outline.
+const CAP_COLORS = {
+  yellow: { text: 'FFFFFF', hl: '3CE1FF', edge: '000000' },
+  green: { text: 'FFFFFF', hl: '88FF4D', edge: '000000' },
+  pink: { text: 'FFFFFF', hl: '8A5CFF', edge: '000000' },
+  gold: { text: '3CE1FF', hl: 'FFFFFF', edge: '000000' },
+  plain: { text: 'FFFFFF', hl: 'FFFFFF', edge: '000000' },
+  box: { text: '101010', hl: 'FF5C7C', edge: 'FFFFFF', box: true },
+};
+const CAP_SIZES = { s: 0.8, m: 1, l: 1.25 };
+const CAP_POS = ['bottom', 'middle', 'top'];
+const FONTS_DIR = path.join(PUBLIC, 'fonts');
+
 const assTime = t => {
   const cs = Math.max(0, Math.round(t * 100));
   const p = n => String(n).padStart(2, '0');
@@ -503,20 +526,26 @@ const assText = s => s.replace(/[{}\\]/g, '').replace(/\s+/g, ' ');
 
 // Short caption lines timed to the clip, with the word being spoken highlighted,
 // plus an optional title over the opening seconds. `offsets[i]` is where moment i starts in the clip.
-function buildAss(v, segments, offsets, W, H, { captions, edits = {}, title = '', total }) {
+function buildAss(v, segments, offsets, W, H, { captions, edits = {}, title = '', total, style = {} }) {
   const wide = W > H;
-  const size = Math.round(wide ? H * 0.062 : W * 0.074);
-  const maxChars = wide ? 34 : 18, maxWords = wide ? 6 : 4;
+  const font = CAP_FONTS[style.font] || CAP_FONTS.classic, col = CAP_COLORS[style.color] || CAP_COLORS.yellow;
+  const mul = CAP_SIZES[style.size] || 1, pos = CAP_POS.includes(style.pos) ? style.pos : 'bottom';
+  const base = Math.round(wide ? H * 0.062 : W * 0.074); // the title keeps this size whatever the caption size
+  const size = Math.round(base * font.scale * mul);
+  const maxChars = Math.max(8, Math.round((wide ? 34 : 18) / mul / font.width)), maxWords = wide ? 6 : 4;
+  const align = pos === 'top' ? 8 : pos === 'middle' ? 5 : 2;
+  const marginV = Math.round(H * (pos === 'top' ? (title ? 0.26 : 0.12) : wide ? 0.08 : 0.17));
+  const edge = col.box ? Math.round(size * 0.18) : Math.max(3, Math.round(size * 0.09));
   const head = [
-    '[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 2', 'ScaledBorderAndShadow: yes', '',
+    '[Script Info]', 'ScriptType: v4.00+', `PlayResX: ${W}`, `PlayResY: ${H}`, 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    `Style: Title,${CAPTION_FONT},${Math.round(size * 1.15)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,${Math.max(3, Math.round(size * 0.1))},${Math.round(size * 0.05)},8,${Math.round(W * 0.07)},${Math.round(W * 0.07)},${Math.round(H * (wide ? 0.07 : 0.11))},1`,
-    `Style: Cap,${CAPTION_FONT},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,${Math.max(3, Math.round(size * 0.09))},${Math.round(size * 0.04)},2,${Math.round(W * 0.06)},${Math.round(W * 0.06)},${Math.round(H * (wide ? 0.08 : 0.17))},1`,
+    `Style: Title,${font.name},${Math.round(base * font.scale * 1.15)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,${font.bold},0,0,0,100,100,0,0,1,${Math.max(3, Math.round(base * 0.1))},${Math.round(base * 0.05)},8,${Math.round(W * 0.07)},${Math.round(W * 0.07)},${Math.round(H * (wide ? 0.07 : 0.11))},1`,
+    `Style: Cap,${font.name},${size},&H00${col.text},&H00${col.text},&H00${col.edge},&H96000000,${font.bold},0,0,0,100,100,0,0,${col.box ? 3 : 1},${edge},${col.box ? 0 : Math.round(size * 0.04)},${align},${Math.round(W * 0.06)},${Math.round(W * 0.06)},${marginV},1`,
     '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
   ];
   const events = [];
-  if (title) events.push(`Dialogue: 1,${assTime(0.15)},${assTime(Math.min(3.4, Math.max(1, total - 0.2)))},Title,,0,0,0,,{\\q0\\fad(250,350)}${assText(title)}`);
+  if (title) events.push(`Dialogue: 1,${assTime(0.15)},${assTime(Math.min(3.4, Math.max(1, total - 0.2)))},Title,,0,0,0,,{\\fad(250,350)}${assText(title)}`);
   segments.forEach((seg, si) => {
     if (!captions || !v.speech) return;
     const offset = offsets[si];
@@ -539,7 +568,7 @@ function buildAss(v, segments, offsets, W, H, { captions, edits = {}, title = ''
       grp.forEach((w, wi) => {
         const from = wi === 0 ? w.s : grp[wi].s, to = wi < grp.length - 1 ? grp[wi + 1].s : groupEnd;
         if (to - from < 0.01) return;
-        const text = grp.map((x, xi) => (xi === wi ? `{\\c&H3CE1FF&}${x.text}{\\c&HFFFFFF&}` : x.text)).join(' ');
+        const text = grp.map((x, xi) => (xi === wi && col.hl !== col.text ? `{\\c&H${col.hl}&}${x.text}{\\c&H${col.text}&}` : x.text)).join(' ');
         events.push(`Dialogue: 0,${assTime(from)},${assTime(to)},Cap,,0,0,0,,${text}`);
       });
     });
@@ -636,12 +665,12 @@ function render(v, job, segments, out, subjects) {
     }
     // titles and captions
     const [W, H] = outputSize(v, o.aspect);
-    const ass = buildAss(v, segments, offsets, W, H, { captions: o.captions, edits: o.wordEdits, title: o.title, total });
+    const ass = buildAss(v, segments, offsets, W, H, { captions: o.captions, edits: o.wordEdits, title: o.title, total, style: { font: o.capFont, color: o.capColor, size: o.capSize, pos: o.capPos } });
     job.captioned = !!(o.captions && v.speech && ass && /,Cap,/.test(ass));
     if (ass) {
       const assFile = out.replace(/\.mp4$/, '.ass');
       fs.writeFileSync(assFile, ass);
-      parts.push(`[${vl}]ass='${filterPath(assFile)}'[vt]`);
+      parts.push(`[${vl}]ass='${filterPath(assFile)}':fontsdir='${filterPath(FONTS_DIR)}'[vt]`);
       vl = 'vt';
     }
     if (fade) {
@@ -918,6 +947,10 @@ const server = http.createServer(async (req, res) => {
         transitions: body.transitions === 'fade' ? 'fade' : 'cut',
         music: MUSIC[body.music] || body.music === 'custom' ? body.music : 'none',
         title: typeof body.title === 'string' ? body.title.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
+        capFont: CAP_FONTS[body.capFont] ? body.capFont : 'classic',
+        capColor: CAP_COLORS[body.capColor] ? body.capColor : 'yellow',
+        capSize: CAP_SIZES[body.capSize] ? body.capSize : 'm',
+        capPos: CAP_POS.includes(body.capPos) ? body.capPos : 'bottom',
         wordEdits: {},
       };
       if (body.wordEdits && typeof body.wordEdits === 'object') {
