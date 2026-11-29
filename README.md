@@ -40,4 +40,10 @@ Caption styles: six fonts (in `public/fonts`, each with its licence file: five u
 SIL Open Font License from Google Fonts, plus DejaVu Sans Bold), six colour schemes,
 three sizes and three positions, with a live preview on the setup screen.
 
+Android app (`android/`): a thin WebView shell that opens the deployed site and adds file
+picking, saving clips to Movies/ClipForge and the native share sheet. No video work happens
+on the phone. Build with Android Studio, or
+`cd android && ./gradlew assembleDebug` (JDK 17, Android SDK 34; `local.properties` with `sdk.dir`).
+The site address is `clipforgeUrl` in `android/gradle.properties`.
+
 The passcode is a single shared code, not user accounts.

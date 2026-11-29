@@ -990,13 +990,15 @@ function showResult(j) {
     c.textContent = `${fmt(s.start)}–${fmt(s.start + s.len)}`;
     $('#chips').appendChild(c);
   }
-  $('#share').hidden = !(navigator.canShare && window.File);
+  $('#share').hidden = !(window.ClipForgeApp || (navigator.canShare && window.File));
   persist();
   show('result');
 }
 
 $('#share').addEventListener('click', async () => {
   const btn = $('#share');
+  // inside the Android app, the native share sheet takes over
+  if (window.ClipForgeApp) return window.ClipForgeApp.share(new URL(state.job.url, location.href).href);
   btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const blob = await (await fetch(state.job.url)).blob();

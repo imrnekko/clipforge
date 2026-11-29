@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClipForge</string>
+    <string name="offline_title">Can\'t reach ClipForge</string>
+    <string name="offline_body">Check your internet connection and try again.</string>
+    <string name="retry">Try again</string>
+    <string name="saving">Saving your clip…</string>
+    <string name="preparing_share">Getting your clip ready to share…</string>
+    <string name="saved">Saved to Movies/ClipForge</string>
+    <string name="download_failed">The clip could not be downloaded. Please try again.</string>
+    <string name="share_title">Share clip</string>
+    <string name="no_picker">No app found to choose a file.</string>
+</resources>
