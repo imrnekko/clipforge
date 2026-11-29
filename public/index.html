@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ClipForge">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>ClipForge</title>
+<style>
+  :root {
+    --bg: #0b0b10; --card: #16161f; --line: #262633; --text: #f3f3f7; --muted: #9a9ab0;
+    --a1: #7c5cff; --a2: #ff5c8a; --grad: linear-gradient(135deg, var(--a1), var(--a2));
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100dvh; display: flex; justify-content: center;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  }
+  main { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
+  header { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
+  header img { width: 34px; height: 34px; border-radius: 9px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: -.2px; }
+  [hidden] { display: none !important; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+    min-height: 46dvh; border: 2px dashed #34344a; border-radius: 22px; padding: 24px; cursor: pointer;
+    background: radial-gradient(120% 80% at 50% 0%, #1b1930 0%, var(--card) 70%);
+  }
+  .drop .big { width: 72px; height: 72px; border-radius: 22px; background: var(--grad); display: grid; place-items: center; }
+  .drop h2 { margin: 6px 0 0; font-size: 22px; letter-spacing: -.3px; }
+  .steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .steps li { display: flex; gap: 12px; align-items: center; font-size: 15px; }
+  .steps b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #23233a; display: grid; place-items: center; font-size: 13px; }
+
+  .source { display: flex; gap: 12px; align-items: center; }
+  .source video { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #000; flex: none; }
+  .source .meta { min-width: 0; flex: 1; }
+  .source .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 8px; text-decoration: underline; cursor: pointer; }
+
+  .bar { height: 8px; border-radius: 99px; background: #23233a; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; width: 0%; background: var(--grad); border-radius: 99px; transition: width .3s ease; }
+
+  .opt + .opt { margin-top: 16px; }
+  .opt label, .label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .6px; }
+  .seg { display: flex; background: #0f0f17; border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 4px; }
+  .seg button {
+    flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+    font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; padding: 6px 4px;
+  }
+  .seg button small { display: block; font-weight: 400; font-size: 11px; opacity: .8; }
+  .seg button.on { background: #2a2a3f; color: var(--text); box-shadow: inset 0 0 0 1px #3b3b57; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; border: 0; border-radius: 16px;
+    font: inherit; font-weight: 700; font-size: 17px; color: #fff; background: var(--grad); cursor: pointer; text-decoration: none;
+  }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.ghost { background: #23233a; }
+  .btn.small { min-height: 44px; font-size: 15px; border-radius: 12px; }
+  .row { display: flex; gap: 10px; }
+
+  .result video { width: 100%; max-height: 62dvh; border-radius: 14px; background: #000; display: block; }
+  canvas { width: 100%; display: block; border-radius: 10px; background: #0f0f17; touch-action: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips span { font-size: 12px; padding: 4px 9px; border-radius: 99px; background: #23233a; color: #cfcfe2; font-variant-numeric: tabular-nums; }
+  .error { border-color: #5a2334; background: #25121a; color: #ffb3c4; }
+
+  /* moment editor */
+  .stage { position: relative; background: #000; border-radius: 14px; overflow: hidden; }
+  .stage video, .stage img { width: 100%; max-height: 32dvh; display: block; object-fit: contain; background: #000; }
+  .stage .time { position: absolute; left: 8px; bottom: 8px; font-size: 12px; padding: 2px 7px; border-radius: 99px; background: #000a; font-variant-numeric: tabular-nums; }
+  #overview { height: 44px; margin-top: 10px; }
+  #zoom { height: 84px; }
+  .minfo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .minfo b { font-size: 15px; }
+  .minfo span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .said { font-size: 15px; color: #cfcfe2; margin: 10px 0 0; max-height: 7.2em; overflow: auto; line-height: 1.5; }
+  .mlist { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .mlist::-webkit-scrollbar { display: none; }
+  .mlist button {
+    flex: none; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: #0f0f17; color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; text-align: left;
+  }
+  .mlist button small { display: block; font-weight: 400; font-size: 11px; }
+  .mlist button.on { background: #2a2a3f; color: var(--text); border-color: #6a55d8; }
+  .mlist button.add { border-style: dashed; color: var(--text); }
+  .total { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
+  .more { padding: 0; }
+  .more summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer; font-weight: 600; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary span { flex: 1; min-width: 0; }
+  .more summary small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .more summary i { flex: none; width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; margin-right: 4px; }
+  .more[open] summary i { transform: rotate(-135deg); }
+  .more .moreBody { padding: 0 16px 16px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .seg.tight button { font-size: 13px; padding: 6px 2px; }
+  .text { width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: #0f0f17; color: var(--text); font: inherit; padding: 0 14px; }
+  .text::placeholder { color: #6c6c84; }
+  .said .w { display: inline-block; padding: 3px 4px; margin: 1px 0; border-radius: 6px; cursor: pointer; }
+  .said .w.ed { color: #ffd36b; text-decoration: underline; text-underline-offset: 3px; }
+  .said .w.gone { color: #6c6c84; text-decoration: line-through; }
+  .said input { font: inherit; color: var(--text); background: #0f0f17; border: 1px solid #6a55d8; border-radius: 6px; padding: 2px 4px; width: 9ch; }
+  .resume { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .resume div { flex: 1; min-width: 0; }
+  .resume b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .total b { color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="/icon.svg" alt=""><h1>ClipForge</h1></header>
+
+  <!-- 1. pick footage -->
+  <section id="pick">
+    <div class="card resume" id="resume" hidden>
+      <div><span class="muted">Continue where you left off</span><b id="resumeName"></b></div>
+      <button class="btn small" id="resumeGo" style="width:auto;padding:0 16px">Continue</button>
+      <button class="link" id="resumeNo" aria-label="Dismiss">✕</button>
+    </div>
+    <label class="drop" for="file">
+      <div class="big"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></div>
+      <h2>Choose your footage</h2>
+      <div class="muted">Pick a video from your library or record a new one.<br>We'll cut it down to its best moments.</div>
+    </label>
+    <input id="file" type="file" accept="video/*" hidden>
+    <div class="card" style="margin-top:16px">
+      <ol class="steps">
+        <li><b>1</b>Upload a long video</li>
+        <li><b>2</b>Review the moments we found</li>
+        <li><b>3</b>Get a ready-to-post clip</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 2. options -->
+  <section id="setup" hidden>
+    <div class="card">
+      <div class="source">
+        <video id="thumb" muted playsinline preload="metadata"></video>
+        <div class="meta">
+          <div class="name" id="srcName"></div>
+          <div class="muted" id="srcStatus">Uploading…</div>
+        </div>
+        <button class="link" id="change">Change</button>
+      </div>
+      <div class="bar" id="upBarWrap"><i id="upBar"></i></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="opt"><label>Clip length</label>
+        <div class="seg" data-opt="length">
+          <button data-v="15">15s</button><button data-v="30" class="on">30s</button><button data-v="60">60s</button>
+        </div>
+      </div>
+      <div class="opt"><label>Format</label>
+        <div class="seg" data-opt="aspect">
+          <button data-v="9:16" class="on">9:16<small>Vertical</small></button>
+          <button data-v="1:1">1:1<small>Square</small></button>
+          <button data-v="16:9">16:9<small>YouTube</small></button>
+          <button data-v="original">Original<small>As shot</small></button>
+        </div>
+      </div>
+    </div>
+
+    <details class="card more" id="more" style="margin-top:16px">
+      <summary><span>More options<small id="moreSum"></small></span><i></i></summary>
+      <div class="moreBody">
+      <div class="opt"><label>Style</label>
+        <div class="seg" data-opt="style">
+          <button data-v="highlights" class="on">Highlight reel<small>Several top moments</small></button>
+          <button data-v="single">Best moment<small>One continuous take</small></button>
+        </div>
+      </div>
+      <div class="opt" id="fitOpt"><label>Framing</label>
+        <div class="seg" data-opt="fit">
+          <button data-v="fill" class="on">Fill<small>Follows the subject</small></button>
+          <button data-v="fit">Fit<small>Blurred background</small></button>
+        </div>
+      </div>
+      <div class="opt"><label>Captions</label>
+        <div class="seg" data-opt="captions">
+          <button data-v="on" class="on">On<small>Spoken words on screen</small></button>
+          <button data-v="off">Off<small>No text</small></button>
+        </div>
+      </div>
+
+      <div class="opt"><label for="title">Title (optional)</label>
+        <input id="title" class="text" maxlength="60" placeholder="Shown over the first seconds" autocomplete="off">
+      </div>
+      <div class="opt"><label>Music</label>
+        <div class="seg tight" data-opt="music">
+          <button data-v="none" class="on">None</button>
+          <button data-v="upbeat">Upbeat</button>
+          <button data-v="chill">Chill</button>
+          <button data-v="cinematic">Cinematic</button>
+          <button data-v="custom">Yours<small id="ownMusicSub">Pick a file</small></button>
+        </div>
+        <button class="link" id="listen" hidden>▶ Listen</button>
+        <input id="musicFile" type="file" accept="audio/*" hidden>
+        <audio id="musicPreview" preload="none"></audio>
+      </div>
+      <div class="opt"><label>Between moments</label>
+        <div class="seg" data-opt="transitions">
+          <button data-v="cut" class="on">Cut<small>Instant</small></button>
+          <button data-v="fade">Fade<small>Smooth blend</small></button>
+        </div>
+      </div>
+      </div>
+    </details>
+
+    <button class="btn" id="go" style="margin-top:16px" disabled>Find best moments</button>
+  </section>
+
+  <!-- 3. working -->
+  <section id="working" hidden>
+    <div class="card">
+      <div style="font-weight:700;font-size:18px" id="stage">Finding the best moments…</div>
+      <div class="muted" id="stageSub">This can take a minute for long footage.</div>
+      <div class="bar"><i id="jobBar"></i></div>
+    </div>
+  </section>
+
+  <!-- 4. moment editor -->
+  <section id="edit" hidden>
+    <div class="card">
+      <div class="stage">
+        <video id="pv" playsinline preload="auto"></video>
+        <img id="pvImg" alt="" hidden>
+        <div class="time" id="pvTime">0:00</div>
+      </div>
+      <canvas id="overview"></canvas>
+      <div class="muted" style="margin-top:6px;font-size:12px">Whole video — tap to jump. Highlighted parts are in your clip.</div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="label">Moments in your clip</div>
+      <div class="mlist" id="mlist"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px" id="trimCard">
+      <div class="minfo"><b id="mTitle">Moment 1</b><span id="mRange"></span></div>
+      <canvas id="zoom"></canvas>
+      <div class="muted" style="margin-top:6px;font-size:12px">Drag the white handles to trim, or the middle to move. Edges snap to pauses and scene changes.</div>
+      <p class="said" id="said" hidden></p>
+      <div class="muted" id="saidHint" style="font-size:12px;margin-top:4px" hidden>Tap a word to fix its caption. Clear it to hide the word.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="playOne">▶ Play moment</button>
+        <button class="btn ghost small" id="remove">Remove</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="total"><span>Clip length</span><b id="total">0:00</b></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="playAll">▶ Preview</button>
+        <button class="btn" id="create">Create clip</button>
+      </div>
+    </div>
+    <button class="link" id="backSetup" style="align-self:center">← Change settings</button>
+  </section>
+
+  <!-- 5. result -->
+  <section id="result" hidden>
+    <div class="card result">
+      <video id="out" controls playsinline></video>
+      <div class="muted" style="margin-top:10px" id="summary"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="share">Share</button>
+      <a class="btn ghost" id="save" download>Save</a>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="again">Edit moments</button>
+      <button class="btn ghost" id="fresh">New video</button>
+    </div>
+  </section>
+
+  <div class="card error" id="error" hidden></div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = {
+  videoId: null, uploaded: false, xhr: null, poll: null, job: null, fileUrl: null, previewOk: false,
+  opts: { length: 30, aspect: '9:16', style: 'highlights', fit: 'fill', captions: true, title: '', music: 'none', transitions: 'cut' },
+  wordEdits: {},   // caption fixes: word index -> new text ('' hides the word)
+  ownMusic: false, name: '',
+  an: null,        // analysis data from the server
+  wave: null,      // loudness envelope (Uint8Array)
+  moments: [],     // [{start, end}] sorted, non-overlapping
+  pickedFor: null, // settings the current moments were found with
+  sel: 0, t: 0, win: [0, 1], play: null, drag: null,
+};
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmt1 = s => { s = Math.max(0, s); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const r2 = x => Math.round(x * 100) / 100;
+const show = id => { for (const s of ['pick', 'setup', 'working', 'edit', 'result']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
+const fail = msg => { const e = $('#error'); e.textContent = msg; e.hidden = false; };
+const clearError = () => { $('#error').hidden = true; };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || 'Request failed (' + r.status + ')');
+  return body;
+}
+
+// ----- options -----
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const key = seg.dataset.opt;
+  if (key === 'music' && b.dataset.v === 'custom') { // needs a file first; re-tap to change it
+    clearError();
+    if (!state.uploaded) return fail('Wait for the video to finish uploading, then add your music.');
+    if (!state.ownMusic || state.opts.music === 'custom') return $('#musicFile').click();
+  }
+  state.opts[key] = key === 'length' ? Number(b.dataset.v) : key === 'captions' ? b.dataset.v === 'on' : b.dataset.v;
+  syncOpts();
+  updateGo();
+  persist();
+}));
+
+// Make the buttons and fields reflect state.opts.
+function syncOpts() {
+  document.querySelectorAll('.seg').forEach(seg => {
+    const key = seg.dataset.opt, val = key === 'captions' ? (state.opts.captions ? 'on' : 'off') : String(state.opts[key]);
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === val));
+  });
+  $('#fitOpt').hidden = state.opts.aspect === 'original';
+  $('#title').value = state.opts.title;
+  const o = state.opts, cap = x => x[0].toUpperCase() + x.slice(1);
+  $('#moreSum').textContent = [
+    o.style === 'single' ? 'Best moment' : 'Highlight reel',
+    o.aspect === 'original' ? null : o.fit === 'fit' ? 'Blurred background' : 'Follows the subject',
+    o.captions ? 'Captions' : 'No captions',
+    o.title.trim() ? 'Title' : null,
+    o.music === 'none' ? 'No music' : o.music === 'custom' ? 'Your music' : cap(o.music) + ' music',
+    o.transitions === 'fade' ? 'Fades' : 'Cuts',
+  ].filter(Boolean).join(' · ');
+  const builtIn = ['upbeat', 'chill', 'cinematic'].includes(state.opts.music);
+  $('#listen').hidden = !builtIn;
+  stopListen();
+}
+$('#title').addEventListener('input', e => { state.opts.title = e.target.value; persist(); });
+$('#title').addEventListener('change', syncOpts);
+
+// music: preview the built-in tracks, or upload your own
+function stopListen() { $('#musicPreview').pause(); $('#listen').textContent = '▶ Listen'; }
+$('#listen').addEventListener('click', () => {
+  const a = $('#musicPreview');
+  if (!a.paused) return stopListen();
+  a.src = `/music/${state.opts.music}.m4a`;
+  a.play().then(() => { $('#listen').textContent = '■ Stop'; }).catch(() => {});
+});
+$('#musicPreview').addEventListener('ended', stopListen);
+$('#musicFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  clearError();
+  $('#ownMusicSub').textContent = 'Uploading…';
+  try {
+    await api(`/api/videos/${state.videoId}/music?name=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+    state.ownMusic = true;
+    state.opts.music = 'custom';
+    $('#ownMusicSub').textContent = f.name.length > 12 ? f.name.slice(0, 11) + '…' : f.name;
+  } catch (err) {
+    $('#ownMusicSub').textContent = state.ownMusic ? 'Added' : 'Pick a file';
+    fail(err.message);
+  }
+  syncOpts();
+  persist();
+});
+
+// ----- remember the current project on this device -----
+function persist() {
+  if (!state.videoId) return;
+  try {
+    localStorage.setItem('cf-session', JSON.stringify({
+      videoId: state.videoId, name: state.name, opts: state.opts, moments: state.moments, pickedFor: state.pickedFor,
+      sel: state.sel, wordEdits: state.wordEdits, ownMusic: state.ownMusic,
+    }));
+  } catch {}
+}
+async function offerResume() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('cf-session')); } catch {}
+  if (!saved || !saved.videoId) return;
+  let v;
+  try { v = await api('/api/videos/' + saved.videoId); } catch { return localStorage.removeItem('cf-session'); }
+  $('#resumeName').textContent = saved.name || 'Your last video';
+  $('#resume').hidden = false;
+  $('#resumeNo').onclick = () => { localStorage.removeItem('cf-session'); $('#resume').hidden = true; };
+  $('#resumeGo').onclick = async () => {
+    $('#resume').hidden = true;
+    Object.assign(state, {
+      videoId: saved.videoId, name: saved.name || '', uploaded: true, opts: { ...state.opts, ...saved.opts },
+      moments: saved.moments || [], pickedFor: saved.pickedFor || null, sel: saved.sel || 0, wordEdits: saved.wordEdits || {}, ownMusic: !!saved.ownMusic,
+    });
+    $('#srcName').textContent = state.name;
+    $('#srcStatus').textContent = `${fmt(v.duration)} · ${v.width}×${v.height}${v.hasAudio ? '' : ' · no audio'}`;
+    $('#upBarWrap').hidden = true;
+    $('#go').disabled = false;
+    if (state.ownMusic) $('#ownMusicSub').textContent = 'Added';
+    syncOpts();
+    updateGo();
+    // the phone's own copy is gone after a reload, so preview from the uploaded one
+    const src = `/media/${state.videoId}/source`;
+    $('#thumb').src = src + '#t=0.5';
+    const pv = $('#pv');
+    await new Promise(done => {
+      const t = setTimeout(done, 5000);
+      pv.addEventListener('loadedmetadata', () => { clearTimeout(t); done(); }, { once: true });
+      pv.addEventListener('error', () => { clearTimeout(t); done(); }, { once: true });
+      pv.src = src;
+    });
+    if (!state.moments.length) return show('setup');
+    try {
+      state.an = await api(`/api/videos/${state.videoId}/analysis`);
+      state.wave = Uint8Array.from(atob(state.an.wave), c => c.charCodeAt(0));
+      openEditor();
+    } catch { state.moments = []; state.pickedFor = null; updateGo(); show('setup'); }
+  };
+}
+const pickKey = () => state.opts.length + '|' + state.opts.style;
+function updateGo() {
+  $('#go').textContent = state.moments.length && state.pickedFor === pickKey() ? 'Back to your moments' : 'Find best moments';
+}
+
+// ----- upload -----
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) startUpload(f); });
+$('#change').addEventListener('click', reset);
+$('#fresh').addEventListener('click', reset);
+$('#again').addEventListener('click', () => { $('#out').pause(); openEditor(); });
+$('#backSetup').addEventListener('click', () => { stopPlay(); updateGo(); show('setup'); });
+function leaveSetup() { stopListen(); }
+
+function reset() {
+  if (state.xhr) state.xhr.abort();
+  clearInterval(state.poll);
+  stopPlay();
+  if (state.fileUrl) URL.revokeObjectURL(state.fileUrl);
+  Object.assign(state, { videoId: null, uploaded: false, xhr: null, job: null, fileUrl: null, previewOk: false, an: null, wave: null, moments: [], pickedFor: null, sel: 0, t: 0, wordEdits: {}, ownMusic: false, name: '' });
+  if (state.opts.music === 'custom') state.opts.music = 'none';
+  $('#ownMusicSub').textContent = 'Pick a file';
+  $('#resume').hidden = true;
+  try { localStorage.removeItem('cf-session'); } catch {}
+  syncOpts();
+  for (const id of ['#out', '#pv', '#thumb']) { $(id).removeAttribute('src'); $(id).load(); }
+  clearError();
+  updateGo();
+  show('pick');
+}
+
+function startUpload(file) {
+  reset();
+  show('setup');
+  state.name = file.name;
+  $('#srcName').textContent = file.name;
+  $('#srcStatus').textContent = 'Uploading… 0%';
+  $('#upBar').style.width = '0%';
+  $('#upBarWrap').hidden = false;
+  $('#go').disabled = true;
+  state.fileUrl = URL.createObjectURL(file);
+  $('#thumb').src = state.fileUrl + '#t=0.5';
+  $('#pv').src = state.fileUrl; // the editor previews straight from the phone's own copy
+
+  const xhr = state.xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    const pct = Math.round((e.loaded / e.total) * 100);
+    $('#upBar').style.width = pct + '%';
+    $('#srcStatus').textContent = pct < 100 ? `Uploading… ${pct}%` : 'Checking video…';
+  };
+  xhr.onload = () => {
+    if (xhr !== state.xhr) return;
+    let body = {};
+    try { body = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status !== 200) { reset(); return fail(body.error || 'Upload failed. Please try again.'); }
+    state.videoId = body.id;
+    state.uploaded = true;
+    $('#upBarWrap').hidden = true;
+    $('#srcStatus').textContent = `${fmt(body.duration)} · ${body.width}×${body.height}${body.hasAudio ? '' : ' · no audio'}`;
+    $('#go').disabled = false;
+    persist();
+  };
+  xhr.onerror = () => { if (xhr === state.xhr) { reset(); fail('Upload failed — check your connection and try again.'); } };
+  xhr.send(file);
+}
+
+$('#thumb').addEventListener('error', () => { $('#thumb').style.visibility = 'hidden'; });
+$('#thumb').addEventListener('loadeddata', () => { $('#thumb').style.visibility = 'visible'; });
+$('#pv').addEventListener('loadedmetadata', () => { state.previewOk = $('#pv').videoWidth > 0; });
+$('#pv').addEventListener('error', () => { state.previewOk = false; });
+
+// ----- jobs -----
+function startJob(kind, body, onDone, backTo) {
+  clearError();
+  return api(`/api/videos/${state.videoId}/${kind}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then(job => {
+    $('#jobBar').style.width = '0%';
+    show('working');
+    clearInterval(state.poll);
+    const tick = async () => {
+      let j;
+      try { j = await api('/api/jobs/' + job.id); } catch (e) { clearInterval(state.poll); show(backTo); return fail(e.message); }
+      if (j.status === 'error') { clearInterval(state.poll); show(backTo); return fail('That did not work: ' + (j.error || 'unknown error')); }
+      const analyzing = j.status === 'analyzing' || (j.status === 'queued' && kind === 'moments');
+      $('#stage').textContent = analyzing ? 'Finding the best moments…' : j.status === 'queued' ? 'Waiting for a free slot…' : 'Cutting your clip…';
+      $('#stageSub').textContent = analyzing ? 'Listening for speech and scanning sound and motion.' : 'Almost there.';
+      const p = kind === 'moments' ? j.progress : analyzing ? j.progress * 0.3 : 0.3 + j.progress * 0.7;
+      $('#jobBar').style.width = Math.round(p * 100) + '%';
+      if (j.status === 'done') { clearInterval(state.poll); onDone(j); }
+    };
+    state.poll = setInterval(tick, 600);
+    tick();
+  }).catch(e => {
+    if (/upload it again/.test(e.message)) reset();
+    fail(e.message);
+  });
+}
+
+$('#go').addEventListener('click', () => {
+  leaveSetup();
+  if (state.moments.length && state.pickedFor === pickKey()) return openEditor();
+  startJob('moments', { length: state.opts.length, style: state.opts.style }, async j => {
+    try {
+      state.an = await api(`/api/videos/${state.videoId}/analysis`);
+    } catch (e) { show('setup'); return fail(e.message); }
+    state.wave = Uint8Array.from(atob(state.an.wave), c => c.charCodeAt(0));
+    state.moments = j.segments.map(s => ({ start: s.start, end: r2(s.start + s.len) }));
+    state.pickedFor = pickKey();
+    state.sel = 0;
+    state.wordEdits = {};
+    openEditor();
+  }, 'setup');
+});
+
+$('#create').addEventListener('click', () => {
+  stopPlay();
+  const segments = state.moments.map(m => ({ start: r2(m.start), len: r2(m.end - m.start) }));
+  startJob('clips', { ...state.opts, segments, wordEdits: state.wordEdits }, showResult, 'edit');
+});
+
+// ----- moment editor -----
+const D = () => state.an.duration;
+const cur = () => state.moments[state.sel];
+const bounds = i => [i > 0 ? state.moments[i - 1].end : 0, i < state.moments.length - 1 ? state.moments[i + 1].start : D()];
+
+function openEditor() {
+  show('edit');
+  const pv = $('#pv'), img = $('#pvImg');
+  pv.hidden = !state.previewOk; img.hidden = state.previewOk;
+  $('#playOne').hidden = $('#playAll').hidden = !state.previewOk;
+  state.sel = clamp(state.sel, 0, Math.max(0, state.moments.length - 1));
+  setWindow();
+  refresh();
+  if (cur()) seek(cur().start);
+}
+
+// The trim strip shows the selected moment plus a few seconds either side.
+function setWindow() {
+  const m = cur();
+  if (!m) return;
+  const pad = clamp((m.end - m.start) * 0.6, 2, 6);
+  state.win = [Math.max(0, m.start - pad), Math.min(D(), m.end + pad)];
+}
+
+function refresh() {
+  const n = state.moments.length, m = cur();
+  const total = state.moments.reduce((t, x) => t + x.end - x.start, 0);
+  $('#total').textContent = `${fmt1(total)} · ${n} moment${n === 1 ? '' : 's'}`;
+  $('#create').disabled = !n;
+  $('#playAll').disabled = !n;
+  $('#trimCard').hidden = !m;
+  const list = $('#mlist');
+  list.innerHTML = '';
+  state.moments.forEach((x, i) => {
+    const b = document.createElement('button');
+    b.className = i === state.sel ? 'on' : '';
+    b.innerHTML = `${i + 1} · ${fmt(x.start)}<small>${(x.end - x.start).toFixed(1)}s</small>`;
+    b.onclick = () => { stopPlay(); select(i); seek(x.start); };
+    list.appendChild(b);
+  });
+  const add = document.createElement('button');
+  add.className = 'add';
+  add.innerHTML = '+ Add<small>at playhead</small>';
+  add.onclick = addMoment;
+  list.appendChild(add);
+  if (m) {
+    $('#mTitle').textContent = `Moment ${state.sel + 1} of ${n}`;
+    $('#mRange').textContent = `${fmt1(m.start)} – ${fmt1(m.end)} · ${(m.end - m.start).toFixed(1)}s`;
+    drawWords(m);
+  }
+  persist();
+  draw();
+}
+
+// What is said in the moment, one tappable word at a time, so captions can be corrected.
+function drawWords(m) {
+  const box = $('#said');
+  box.innerHTML = '';
+  let any = false;
+  state.an.words.forEach((w, i) => {
+    const mid = (w[0] + w[1]) / 2;
+    if (mid < m.start || mid > m.end) return;
+    any = true;
+    const edited = state.wordEdits[i] !== undefined;
+    const span = document.createElement('span');
+    span.className = 'w' + (edited ? (state.wordEdits[i] === '' ? ' gone' : ' ed') : '');
+    span.textContent = edited && state.wordEdits[i] !== '' ? state.wordEdits[i] : w[2];
+    span.onclick = () => editWord(i, span);
+    box.append(span, ' ');
+  });
+  box.hidden = !any;
+  $('#saidHint').hidden = !any || !state.opts.captions;
+}
+function editWord(i, span) {
+  stopPlay();
+  const original = state.an.words[i][2];
+  const input = document.createElement('input');
+  input.value = state.wordEdits[i] !== undefined ? state.wordEdits[i] : original;
+  input.maxLength = 40;
+  input.style.width = Math.max(5, input.value.length + 2) + 'ch';
+  input.setAttribute('autocapitalize', 'off');
+  let done = false;
+  const commit = keep => {
+    if (done) return;
+    done = true;
+    if (keep) {
+      const val = input.value.trim();
+      if (val === original) delete state.wordEdits[i]; else state.wordEdits[i] = val;
+    }
+    refresh();
+  };
+  input.onkeydown = e => { if (e.key === 'Enter') commit(true); else if (e.key === 'Escape') commit(false); };
+  input.onblur = () => commit(true);
+  span.replaceWith(input);
+  input.focus();
+  input.select();
+}
+
+function select(i) {
+  state.sel = i;
+  setWindow();
+  refresh();
+}
+
+let frameTimer = null;
+function seek(t) {
+  state.t = clamp(t, 0, D());
+  if (state.previewOk) { try { $('#pv').currentTime = state.t; } catch {} }
+  else {
+    clearTimeout(frameTimer);
+    frameTimer = setTimeout(() => { $('#pvImg').src = `/api/videos/${state.videoId}/frame?t=${state.t.toFixed(2)}`; }, 120);
+  }
+  draw();
+}
+
+function addMoment() {
+  stopPlay();
+  const t = state.t, ms = state.moments;
+  const inside = ms.findIndex(m => t >= m.start && t < m.end);
+  if (inside >= 0) return select(inside);
+  let i = ms.findIndex(m => m.start > t);
+  if (i < 0) i = ms.length;
+  const lo = i > 0 ? ms[i - 1].end : 0, hi = i < ms.length ? ms[i].start : D();
+  let start = t, end = Math.min(t + 5, hi);
+  if (end - start < 1) start = Math.max(lo, end - 5);
+  if (end - start < 0.5) return fail('There is no room for another moment here — move the playhead to a free part of the video.');
+  clearError();
+  start = magnet(state.an.snaps.starts, start, lo, end - 0.5, 1.5);
+  end = magnet(state.an.snaps.ends, end, start + 0.5, hi, 1.5);
+  ms.splice(i, 0, { start: r2(start), end: r2(end) });
+  select(i);
+}
+
+$('#remove').addEventListener('click', () => {
+  stopPlay();
+  state.moments.splice(state.sel, 1);
+  state.sel = clamp(state.sel, 0, Math.max(0, state.moments.length - 1));
+  setWindow();
+  refresh();
+});
+
+// Nearest natural cut point within `radius` seconds, else the value unchanged.
+function magnet(list, t, lo, hi, radius = 0.3) {
+  let best = t, bd = radius;
+  for (const s of list) {
+    if (s < lo || s > hi) continue;
+    const d = Math.abs(s - t);
+    if (d <= bd) { bd = d; best = s; }
+  }
+  return best;
+}
+
+// ----- playback of the cut, straight from the source file -----
+function stopPlay() {
+  if (!state.play) return;
+  state.play = null;
+  $('#pv').pause();
+  $('#playOne').textContent = '▶ Play moment';
+  $('#playAll').textContent = '▶ Preview';
+}
+function startPlay(all) {
+  if (state.play) return stopPlay();
+  if (!state.moments.length) return;
+  if (all) select(0);
+  state.play = { all };
+  const pv = $('#pv');
+  pv.currentTime = cur().start;
+  pv.play().catch(() => stopPlay());
+  $(all ? '#playAll' : '#playOne').textContent = '■ Stop';
+  requestAnimationFrame(playTick);
+}
+function playTick() {
+  if (!state.play) return;
+  const pv = $('#pv'), m = cur();
+  state.t = pv.currentTime;
+  if (!m || state.t >= m.end - 0.02 || pv.ended) {
+    if (state.play.all && state.sel < state.moments.length - 1) {
+      state.sel++;
+      setWindow();
+      refresh();
+      pv.currentTime = cur().start;
+    } else { stopPlay(); draw(); return; }
+  }
+  draw();
+  requestAnimationFrame(playTick);
+}
+$('#playOne').addEventListener('click', () => startPlay(false));
+$('#playAll').addEventListener('click', () => startPlay(true));
+$('#pv').addEventListener('click', () => { if (state.play) stopPlay(); else if (cur()) startPlay(false); });
+
+// ----- drawing -----
+function prep(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+function accent(g, w) {
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#7c5cff'); grad.addColorStop(1, '#ff5c8a');
+  return grad;
+}
+
+function draw() {
+  if (!state.an || $('#edit').hidden) return;
+  $('#pvTime').textContent = fmt1(state.t);
+  drawOverview();
+  if (cur()) drawZoom();
+}
+
+function drawOverview() {
+  const [g, W, H] = prep($('#overview'));
+  const curve = state.an.curve, dur = D(), grad = accent(g, W);
+  const bw = W / curve.length;
+  curve.forEach((v, i) => {
+    const t = ((i + 0.5) / curve.length) * dur;
+    const on = state.moments.some(m => t >= m.start && t < m.end);
+    const h = Math.max(3, v * (H - 12));
+    g.fillStyle = on ? grad : '#34344a';
+    g.fillRect(i * bw + 0.5, (H - h) / 2, Math.max(1, bw - 1), h);
+  });
+  state.moments.forEach((m, i) => { // make very short moments visible too
+    const x = (m.start / dur) * W, w = Math.max(3, ((m.end - m.start) / dur) * W);
+    g.fillStyle = i === state.sel ? '#ffffff' : grad;
+    g.fillRect(x, H - 4, w, 4);
+  });
+  g.fillStyle = '#fff';
+  g.fillRect(clamp((state.t / dur) * W - 1, 0, W - 2), 0, 2, H);
+}
+
+function drawZoom() {
+  const [g, W, H] = prep($('#zoom'));
+  const [w0, w1] = state.win, span = w1 - w0, m = cur(), hz = state.an.waveHz;
+  const X = t => ((t - w0) / span) * W;
+  const grad = accent(g, W);
+  // other moments in view
+  state.moments.forEach((o, i) => {
+    if (i === state.sel || o.end < w0 || o.start > w1) return;
+    g.fillStyle = '#7c5cff22';
+    g.fillRect(X(o.start), 0, X(o.end) - X(o.start), H);
+  });
+  // selected range
+  g.fillStyle = '#ffffff12';
+  g.fillRect(X(m.start), 0, X(m.end) - X(m.start), H);
+  // loudness envelope
+  const mid = H / 2 + 4, maxH = H - 26;
+  for (let x = 0; x < W; x += 3) {
+    const a = Math.floor((w0 + (x / W) * span) * hz), b = Math.max(a + 1, Math.floor((w0 + ((x + 3) / W) * span) * hz));
+    let v = 0;
+    for (let i = a; i < b && i < state.wave.length; i++) v = Math.max(v, state.wave[i]);
+    const t = w0 + ((x + 1.5) / W) * span, h = Math.max(2, (v / 255) * maxH);
+    g.fillStyle = t >= m.start && t < m.end ? grad : '#3a3a52';
+    g.fillRect(x, mid - h / 2, 2, h);
+  }
+  // natural cut points: ticks for pauses and sentence ends, dashed lines for scene changes
+  g.fillStyle = '#8f8fb0';
+  for (const s of state.an.snaps.starts) if (s >= w0 && s <= w1) g.fillRect(X(s) - 0.5, 0, 1, 7);
+  for (const s of state.an.snaps.ends) if (s >= w0 && s <= w1) g.fillRect(X(s) - 0.5, 0, 1, 7);
+  g.strokeStyle = '#ffd36b'; g.lineWidth = 1; g.setLineDash([3, 3]);
+  for (const c of state.an.cuts) if (c >= w0 && c <= w1) { g.beginPath(); g.moveTo(X(c), 0); g.lineTo(X(c), H); g.stroke(); }
+  g.setLineDash([]);
+  // handles
+  for (const [t, dir] of [[m.start, 1], [m.end, -1]]) {
+    const x = clamp(X(t), 0, W);
+    g.fillStyle = '#fff';
+    g.fillRect(x - 1.5, 0, 3, H);
+    g.beginPath(); g.roundRect(dir > 0 ? x - 1.5 : x - 12.5, H / 2 - 16, 14, 32, 5); g.fill();
+    g.fillStyle = '#16161f';
+    g.fillRect(dir > 0 ? x + 4 : x - 7, H / 2 - 7, 2, 14);
+  }
+  // playhead
+  if (state.t >= w0 && state.t <= w1) { g.fillStyle = '#ff5c8a'; g.fillRect(X(state.t) - 1, 0, 2, H); }
+}
+
+// ----- pointer handling -----
+const ptrX = (c, e) => clamp(e.clientX - c.getBoundingClientRect().left, 0, c.clientWidth);
+
+(() => { // overview: tap or scrub to jump; tapping a moment selects it
+  const c = $('#overview');
+  let down = false;
+  const at = e => {
+    const t = (ptrX(c, e) / c.clientWidth) * D();
+    const i = state.moments.findIndex(m => t >= m.start && t < m.end);
+    if (i >= 0 && i !== state.sel) select(i);
+    seek(t);
+  };
+  c.addEventListener('pointerdown', e => { stopPlay(); down = true; c.setPointerCapture(e.pointerId); at(e); });
+  c.addEventListener('pointermove', e => { if (down) at(e); });
+  const up = () => { down = false; };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+})();
+
+(() => { // trim strip: drag a handle to trim, the middle to move
+  const c = $('#zoom');
+  const T = e => state.win[0] + (ptrX(c, e) / c.clientWidth) * (state.win[1] - state.win[0]);
+  c.addEventListener('pointerdown', e => {
+    const m = cur();
+    if (!m) return;
+    stopPlay();
+    const [w0, w1] = state.win, W = c.clientWidth, x = ptrX(c, e);
+    const xs = ((m.start - w0) / (w1 - w0)) * W, xe = ((m.end - w0) / (w1 - w0)) * W;
+    const ds = Math.abs(x - xs), de = Math.abs(x - xe), t = T(e);
+    let mode = null;
+    if (Math.min(ds, de) <= 26) mode = ds === de ? (x < xs ? 'start' : 'end') : ds < de ? 'start' : 'end';
+    else if (x > xs && x < xe) mode = 'move';
+    if (!mode) return seek(t);
+    state.drag = { mode, off: t - m.start, len: m.end - m.start };
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', e => {
+    const d = state.drag, m = cur();
+    if (!d || !m) return;
+    const [lo, hi] = bounds(state.sel), [w0, w1] = state.win, t = T(e);
+    if (d.mode === 'start') { m.start = clamp(t, Math.max(lo, w0), m.end - 0.5); seek(m.start); }
+    else if (d.mode === 'end') { m.end = clamp(t, m.start + 0.5, Math.min(hi, w1)); seek(Math.max(m.start, m.end - 0.05)); }
+    else {
+      m.start = clamp(t - d.off, Math.max(lo, w0), Math.max(Math.max(lo, w0), Math.min(hi, w1) - d.len));
+      m.end = m.start + d.len;
+      seek(m.start);
+    }
+  });
+  const up = () => {
+    const d = state.drag, m = cur();
+    state.drag = null;
+    if (!d || !m) return;
+    const [lo, hi] = bounds(state.sel), sn = state.an.snaps;
+    if (d.mode === 'start') m.start = magnet(sn.starts, m.start, lo, m.end - 0.5);
+    else if (d.mode === 'end') m.end = magnet(sn.ends, m.end, m.start + 0.5, hi);
+    else { const s = magnet(sn.starts, m.start, lo, hi - d.len); m.start = s; m.end = s + d.len; }
+    m.start = r2(m.start); m.end = r2(m.end);
+    setWindow();
+    refresh();
+    seek(d.mode === 'end' ? Math.max(m.start, m.end - 0.05) : m.start);
+  };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+})();
+
+window.addEventListener('resize', draw);
+
+// ----- result -----
+function showResult(j) {
+  state.job = j;
+  $('#out').src = j.url;
+  $('#save').href = j.url + '?dl';
+  const n = j.segments.length;
+  const caps = !state.opts.captions ? '' : j.captioned ? ' · captions on' : ' · no speech found, so no captions';
+  const extras = (j.followed ? ' · follows the subject' : '') + (j.music ? ' · music' : '');
+  $('#summary').textContent = `${fmt(j.duration)} clip from ${n} moment${n === 1 ? '' : 's'}${caps}${extras}`;
+  $('#chips').innerHTML = '';
+  for (const s of j.segments) {
+    const c = document.createElement('span');
+    c.textContent = `${fmt(s.start)}–${fmt(s.start + s.len)}`;
+    $('#chips').appendChild(c);
+  }
+  $('#share').hidden = !(navigator.canShare && window.File);
+  persist();
+  show('result');
+}
+
+$('#share').addEventListener('click', async () => {
+  const btn = $('#share');
+  btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    const blob = await (await fetch(state.job.url)).blob();
+    const file = new File([blob], 'clip.mp4', { type: 'video/mp4' });
+    if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'My clip' });
+    else $('#save').click();
+  } catch (e) {
+    if (e.name !== 'AbortError') $('#save').click();
+  } finally { btn.disabled = false; btn.textContent = 'Share'; }
+});
+syncOpts();
+offerResume();
+</script>
+</body>
+</html>

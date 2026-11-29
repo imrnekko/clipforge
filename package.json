@@ -1,0 +1,8 @@
+{
+  "name": "clipforge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobile web app that turns source footage into a short highlight clip",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

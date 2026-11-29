@@ -1,0 +1,7 @@
+data/
+models/
+.venv-speech/
+samples/
+.passcode
+node_modules/
+__pycache__/

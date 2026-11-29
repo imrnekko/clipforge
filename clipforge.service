@@ -1,0 +1,13 @@
+[Unit]
+Description=ClipForge (footage to short clips)
+After=network.target
+
+[Service]
+WorkingDirectory=/workspace/clipforge
+ExecStart=/workspace/clipforge/start.sh
+Restart=always
+RestartSec=2
+Environment=TMPDIR=/tmp
+
+[Install]
+WantedBy=multi-user.target
