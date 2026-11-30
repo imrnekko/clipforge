@@ -1,0 +1,5 @@
+ClipForge.xcodeproj/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate

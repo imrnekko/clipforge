@@ -1,0 +1,25 @@
+# Compiles the iOS shell on a GitHub-hosted Mac (unsigned, simulator build).
+# Runs only when started by hand: Actions tab -> "iOS build" -> Run workflow.
+name: iOS build
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build for the simulator
+        run: |
+          cd ios
+          xcodebuild -project ClipForge.xcodeproj -scheme ClipForge \
+            -sdk iphonesimulator -configuration Debug -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipForge-simulator-app
+          path: ios/build/Build/Products/Debug-iphonesimulator/ClipForge.app

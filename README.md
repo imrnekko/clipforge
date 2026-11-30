@@ -46,4 +46,10 @@ on the phone. Build with Android Studio, or
 `cd android && ./gradlew assembleDebug` (JDK 17, Android SDK 34; `local.properties` with `sdk.dir`).
 The site address is `clipforgeUrl` in `android/gradle.properties`.
 
+iOS app (`ios/`): the same kind of shell in Swift (WKWebView), saving clips to Photos and
+opening the share sheet. It needs a Mac: `brew install xcodegen`, then
+`cd ios && xcodegen generate && open ClipForge.xcodeproj`, pick your team under Signing and
+run. The site address is `CLIPFORGE_URL` in `ios/project.yml`. The "iOS build" GitHub Action
+(started by hand) compiles it on a hosted Mac without signing, as a check.
+
 The passcode is a single shared code, not user accounts.

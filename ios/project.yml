@@ -1,0 +1,25 @@
+# XcodeGen spec: run `xcodegen generate` in this folder to create ClipForge.xcodeproj.
+name: ClipForge
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+targets:
+  ClipForge:
+    type: application
+    platform: iOS
+    sources:
+      - ClipForge
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: my.com.rantech.clipforge
+        INFOPLIST_FILE: ClipForge/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The site this app opens (kept as a build setting so it is easy to change).
+        CLIPFORGE_URL: "https://clipforge.rantech.com.my/"
